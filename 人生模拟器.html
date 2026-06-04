@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>人生模拟器：命运抉择</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #FFE5EC 0%, #E8F5E9 50%, #E3F2FD 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .game-container {
+            max-width: 480px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* 标题页 */
+        .title-screen {
+            text-align: center;
+            padding: 60px 30px;
+            background: linear-gradient(180deg, #FFE5EC 0%, #FFFFFF 100%);
+        }
+        
+        .title-screen h1 {
+            font-size: 2.2em;
+            color: #E91E63;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(233, 30, 99, 0.2);
+        }
+        
+        .title-screen .subtitle {
+            color: #666;
+            font-size: 1.1em;
+            margin-bottom: 40px;
+        }
+        
+        .character-intro {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 30px;
+            background: linear-gradient(135deg, #FFB6C1, #FF69B4);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            box-shadow: 0 10px 30px rgba(233, 30, 99, 0.3);
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .start-btn {
+            background: linear-gradient(135deg, #FF6B9D, #E91E63);
+            color: white;
+            border: none;
+            padding: 16px 60px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(233, 30, 99, 0.4);
+        }
+        
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(233, 30, 99, 0.5);
+        }
+        
+        /* 游戏界面 */
+        .game-screen {
+            display: none;
+            min-height: 600px;
+        }
+        
+        /* 属性面板 */
+        .stats-panel {
+            background: linear-gradient(135deg, #F8BBD9, #E1BEE7);
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 12px 8px;
+            border-radius: 16px;
+        }
+        
+        .stat-icon {
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+        
+        .stat-name {
+            font-size: 11px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+        
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #E91E63;
+        }
+        
+        .stat-bar {
+            height: 4px;
+            background: #eee;
+            border-radius: 2px;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+        
+        .stat-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #FF6B9D, #E91E63);
+            border-radius: 2px;
+            transition: width 0.5s ease;
+        }
+        
+        /* 章节标题 */
+        .chapter-title {
+            background: linear-gradient(135deg, #81D4FA, #4FC3F7);
+            color: white;
+            padding: 12px 20px;
+            font-size: 0.9em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .round-badge {
+            background: rgba(255, 255, 255, 0.3);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+        }
+        
+        /* 场景图片 */
+        .scene-image {
+            height: 180px;
+            background: linear-gradient(135deg, #FFE0B2, #FFCCBC);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 80px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .scene-image::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 40px;
+            background: linear-gradient(transparent, rgba(255, 255, 255, 0.5));
+        }
+        
+        /* 剧情内容 */
+        .story-content {
+            padding: 25px 20px;
+            min-height: 200px;
+        }
+        
+        .story-text {
+            line-height: 1.8;
+            color: #333;
+            font-size: 1em;
+            margin-bottom: 20px;
+        }
+        
+        .narrator {
+            color: #888;
+            font-style: italic;
+            font-size: 0.95em;
+        }
+        
+        /* 随机事件 */
+        .random-event {
+            background: linear-gradient(135deg, #FFF9C4, #FFF59D);
+            border-left: 4px solid #FFC107;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 12px 12px 0;
+        }
+        
+        .random-event-title {
+            color: #F57C00;
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* 属性变化提示 */
+        .stat-change {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 20px 40px;
+            border-radius: 16px;
+            font-size: 1.2em;
+            z-index: 100;
+            display: none;
+            animation: popIn 0.5s ease;
+        }
+        
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+        
+        .stat-change.positive {
+            background: linear-gradient(135deg, #4CAF50, #2E7D32);
+        }
+        
+        .stat-change.negative {
+            background: linear-gradient(135deg, #F44336, #C62828);
+        }
+        
+        /* 选择按钮 */
+        .choices-container {
+            padding: 0 20px 25px;
+        }
+        
+        .choice-btn {
+            width: 100%;
+            padding: 16px 20px;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #FFFFFF, #F5F5F5);
+            border: 2px solid #E0E0E0;
+            border-radius: 16px;
+            font-size: 1em;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .choice-btn:hover {
+            border-color: #FF6B9D;
+            background: linear-gradient(135deg, #FFF5F7, #FFEBEF);
+            transform: translateX(5px);
+        }
+        
+        .choice-btn:active {
+            transform: scale(0.98);
+        }
+        
+        .choice-btn.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .choice-btn.locked::after {
+            content: '🔒 需智力8+';
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.8em;
+            color: #999;
+        }
+        
+        .choice-label {
+            font-size: 0.85em;
+            color: #E91E63;
+            margin-bottom: 4px;
+        }
+        
+        .choice-effect {
+            font-size: 0.8em;
+            color: #888;
+            margin-top: 6px;
+        }
+        
+        .choice-effect .positive { color: #4CAF50; }
+        .choice-effect .negative { color: #F44336; }
+        
+        /* 结局界面 */
+        .ending-screen {
+            display: none;
+            text-align: center;
+            padding: 40px 30px;
+            background: linear-gradient(180deg, #FFFFFF, #FFF5F7);
+        }
+        
+        .ending-title {
+            font-size: 2em;
+            color: #E91E63;
+            margin-bottom: 10px;
+        }
+        
+        .ending-type {
+            display: inline-block;
+            background: linear-gradient(135deg, #FF6B9D, #E91E63);
+            color: white;
+            padding: 6px 20px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-bottom: 25px;
+        }
+        
+        .ending-story {
+            background: #fff;
+            padding: 25px;
+            border-radius: 20px;
+            text-align: left;
+            line-height: 1.8;
+            margin-bottom: 25px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+        }
+        
+        .final-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        
+        .final-stat {
+            background: linear-gradient(135deg, #FCE4EC, #F8BBD9);
+            padding: 15px 10px;
+            border-radius: 12px;
+        }
+        
+        .final-stat-icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .final-stat-value {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #E91E63;
+        }
+        
+        .final-stat-label {
+            font-size: 0.75em;
+            color: #666;
+        }
+        
+        .share-section {
+            margin-top: 20px;
+        }
+        
+        .share-btn {
+            background: linear-gradient(135deg, #4CAF50, #2E7D32);
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            font-size: 1.1em;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.3s ease;
+        }
+        
+        .share-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(76, 175, 80, 0.4);
+        }
+        
+        .share-btn.secondary {
+            background: linear-gradient(135deg, #9E9E9E, #757575);
+        }
+        
+        .share-result {
+            margin-top: 15px;
+            padding: 12px;
+            background: #E8F5E9;
+            border-radius: 12px;
+            color: #2E7D32;
+            display: none;
+        }
+        
+        /* 进度条 */
+        .progress-bar {
+            height: 6px;
+            background: #eee;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #FF6B9D, #E91E63);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+        
+        .progress-container {
+            padding: 15px 20px;
+            background: #fff;
+        }
+        
+        /* 动画效果 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        .shake {
+            animation: shake 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+        
+        /* 微信分享提示 */
+        .share-hint {
+            background: #FFF3E0;
+            color: #E65100;
+            padding: 12px 20px;
+            font-size: 0.9em;
+            text-align: center;
+            border-bottom: 1px solid #FFE0B2;
+        }
+        
+        /* 彩蛋提示 */
+        .easter-egg {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #FFD700, #FFA000);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 0.9em;
+            display: none;
+            animation: bounce 0.5s ease;
+            z-index: 1000;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- 标题页 -->
+        <div class="title-screen" id="titleScreen">
+            <div class="character-intro">🌟</div>
+            <h1>人生模拟器</h1>
+            <p class="subtitle">命运抉择</p>
+            <p style="color: #888; font-size: 0.9em; margin-bottom: 30px; line-height: 1.6;">
+                你意外获得了一款神秘的人生模拟器<br>
+                通过模拟不同人生轨迹，改写你的命运
+            </p>
+            <button class="start-btn" onclick="startGame()">开始模拟</button>
+            <p style="color: #bbb; font-size: 0.8em; margin-top: 30px;">
+                📱 可分享给好友一起体验
+            </p>
+        </div>
+        
+        <!-- 游戏界面 -->
+        <div class="game-screen" id="gameScreen">
+            <div class="stats-panel">
+                <div class="stat-item">
+                    <div class="stat-icon">💄</div>
+                    <div class="stat-name">颜值</div>
+                    <div class="stat-value" id="looksVal">5</div>
+                    <div class="stat-bar"><div class="stat-bar-fill" id="looksBar" style="width: 50%"></div></div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-icon">🧠</div>
+                    <div class="stat-name">智力</div>
+                    <div class="stat-value" id="intelVal">5</div>
+                    <div class="stat-bar"><div class="stat-bar-fill" id="intelBar" style="width: 50%"></div></div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-icon">💪</div>
+                    <div class="stat-name">体质</div>
+                    <div class="stat-value" id="healthVal">5</div>
+                    <div class="stat-bar"><div class="stat-bar-fill" id="healthBar" style="width: 50%"></div></div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-icon">🏠</div>
+                    <div class="stat-name">家境</div>
+                    <div class="stat-value" id="familyVal">5</div>
+                    <div class="stat-bar"><div class="stat-bar-fill" id="familyBar" style="width: 50%"></div></div>
+                </div>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressBar" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="chapter-title">
+                <span id="chapterTitle">第一章：模拟器觉醒</span>
+                <span class="round-badge" id="roundBadge">第1次模拟</span>
+            </div>
+            
+            <div class="scene-image" id="sceneImage">🏠</div>
+            
+            <div class="story-content" id="storyContent">
+                <p class="story-text"></p>
+            </div>
+            
+            <div class="choices-container" id="choicesContainer">
+                <!-- 选项按钮将动态生成 -->
+            </div>
+        </div>
+        
+        <!-- 结局界面 -->
+        <div class="ending-screen" id="endingScreen">
+            <div class="ending-title" id="endingTitle">模拟结束</div>
+            <div class="ending-type" id="endingType">普通结局</div>
+            
+            <div class="ending-story" id="endingStory">
+                <p></p>
+            </div>
+            
+            <div class="final-stats">
+                <div class="final-stat">
+                    <div class="final-stat-icon">💄</div>
+                    <div class="final-stat-value" id="finalLooks">5</div>
+                    <div class="final-stat-label">颜值</div>
+                </div>
+                <div class="final-stat">
+                    <div class="final-stat-icon">🧠</div>
+                    <div class="final-stat-value" id="finalIntel">5</div>
+                    <div class="final-stat-label">智力</div>
+                </div>
+                <div class="final-stat">
+                    <div class="final-stat-icon">💪</div>
+                    <div class="final-stat-value" id="finalHealth">5</div>
+                    <div class="final-stat-label">体质</div>
+                </div>
+                <div class="final-stat">
+                    <div class="final-stat-icon">🏠</div>
+                    <div class="final-stat-value" id="finalFamily">5</div>
+                    <div class="final-stat-label">家境</div>
+                </div>
+            </div>
+            
+            <div class="share-section">
+                <button class="share-btn" onclick="shareToFriends()">📱 分享给好友</button>
+                <button class="share-btn secondary" onclick="restartGame()">🔄 再来一次</button>
+                <div class="share-result" id="shareResult">已复制！粘贴发送给好友吧~</div>
+            </div>
+        </div>
+        
+        <!-- 属性变化提示 -->
+        <div class="stat-change" id="statChange"></div>
+        
+        <!-- 彩蛋提示 -->
+        <div class="easter-egg" id="easterEgg"></div>
+    </div>
+
+    <script>
+        // 游戏状态
+        const gameState = {
+            round: 1,
+            stage: 0,
+            stats: {
+                looks: 5,
+                intel: 5,
+                health: 5,
+                family: 5
+            },
+            memory: [],
+            keys: 0,
+            effects: []
+        };
+
+        // 剧情数据
+        const storyData = {
+            0: {
+                scene: '📱',
+                chapter: '第一章：模拟器觉醒',
+                text: `<p class="story-text">现实世界的廉价出租屋里，你盯着手机屏幕上突然弹出的陌生APP图标，指尖微微发颤。那闪烁的"人生模拟器"字样仿佛带着魔力，诱你点击。</p><p class="narrator" style="margin-top: 15px;">你清楚地记得，现实中的自己正因家境困窘被迫辍学，在便利店打工时累到胃出血...</p>`,
+                choices: [
+                    { label: '【确认激活】', text: '深吸一口气，按下确认键', effect: null, next: 1 }
+                ]
+            },
+            1: {
+                scene: '🌌',
+                chapter: '第一章：模拟器觉醒',
+                text: `<p class="story-text">下一秒，刺目蓝光笼罩房间，机械音在脑海炸响...</p><p class="narrator">"欢迎进入命运改写系统。首次模拟，属性随机生成中..."</p><p class="story-text" style="margin-top: 15px;">眩晕感袭来时，半透明面板浮现眼前：</p><p class="narrator" style="margin-top: 10px; background: rgba(255,255,255,0.8); padding: 10px; border-radius: 8px;"><strong>姓名：</strong>林夏（模拟体）<br><strong>颜值：</strong>7/10（清秀佳人）<br><strong>智力：</strong>6/10（平庸）<br><strong>体质：</strong>5/10（体弱）<br><strong>家境：</strong>3/10（贫困）</p><p class="narrator" style="margin-top: 15px;">"初始资源已加载，当前年龄：3岁。第一阶段'童年'即将开启，请做出第一个选择。"</p>`,
+                choices: [
+                    { label: '【开始模拟】', text: '进入童年时代', effect: null, next: 2 }
+                ],
+                onEnter: () => {
+                    gameState.stats = { looks: 7, intel: 6, health: 5, family: 3 };
+                    updateStatsDisplay();
+                }
+            },
+            2: {
+                scene: '🏚️',
+                chapter: '第一章：模拟器觉醒',
+                text: `<p class="story-text">时光倒流...你回到了童年。破旧的教室里，阳光从裂缝中透进来。你的同学们都在讨论暑假要打工赚钱，因为家里实在太困难了...</p><p class="narrator" style="margin-top: 15px;">这是你人生中第一个重要抉择。</p>`,
+                choices: [
+                    { label: '选项A：接受打工', text: '接受父母安排的艰苦打工', effect: { family: 2, health: -2 }, effectText: '<span class="positive">家境+2</span> <span class="negative">体质-2</span>', next: 3 },
+                    { label: '选项B：坚持读书', text: '坚持上学读书，用知识改变命运', effect: { intel: 1, health: -1 }, effectText: '<span class="positive">智力+1</span> <span class="negative">体质-1</span>', next: 4 }
+                ]
+            },
+            3: {
+                scene: '⚒️',
+                chapter: '第一章：模拟器觉醒',
+                text: `<p class="story-text">你选择了打工。在工厂的流水线上，你每天工作10个小时。虽然辛苦，但看着存下来的钱，你感到一种踏实的满足感...</p><p class="narrator" style="margin-top: 15px;">面板边缘，倒计时正疯狂跳动——3、2、1...</p><p class="story-text" style="margin-top: 15px;">第一次模拟即将结束，你可以保留记忆和属性点！</p>`,
+                choices: [
+                    { label: '【保留记忆】', text: '结束本次模拟，保留记忆与属性', effect: { intel: 2 }, effectText: '<span class="positive">智力+2</span>（保留）', next: 6 }
+                ]
+            },
+            4: {
+                scene: '📚',
+                chapter: '第一章：模拟器觉醒',
+                text: `<p class="story-text">你选择了读书。模拟体在漏雨的教室里握笔颤抖，却因高烧缺席月考...</p><p class="random-event"><span class="random-event-title">⭐ 意外转折！</span>班主任王老师发现你作文天赋，为你申请了助学基金！</p>`,
+                choices: [
+                    { label: '【接受帮助】', text: '接受王老师的帮助', effect: { intel: 2, family: 2 }, effectText: '<span class="positive">智力+2</span> <span class="positive">家境+2</span>', next: 5 }
+                ]
+            },
+            5: {
+                scene: '⏱️',
+                chapter: '第一章：模拟器觉醒',
+                text: `<p class="story-text">面板边缘，倒计时正疯狂跳动——3、2、1...</p><p class="narrator" style="margin-top: 15px;">"第二阶段'学生时代'即将开启，高考志愿将决定核心命运分支。是否结束本次模拟，保留记忆与属性点？"</p>`,
+                choices: [
+                    { label: '【保留记忆】', text: '结束本次模拟，保留记忆与属性', effect: { intel: 2 }, effectText: '<span class="positive">智力+2</span>（保留）', next: 6 }
+                ]
+            },
+            6: {
+                scene: '🏠',
+                chapter: '第二章：第二次模拟',
+                text: `<p class="story-text">现实世界的廉价出租屋里，你猛地从床上坐起，大口喘息。窗外的霓虹灯光透过破旧的窗帘缝隙，斑驳地洒在地板上。</p><p class="story-text" style="margin-top: 15px;">你下意识地摸了摸自己的太阳穴——一股清凉的暖流在脑海深处盘旋，这是第一次模拟结束后保留下来的奖励：2点自由属性点！</p><p class="random-event"><span class="random-event-title">🎁 属性强化！</span>是否将保留的属性点全部加在智力上？</p>`,
+                choices: [
+                    { label: '【强化智力】', text: '将属性点全部加到智力上', effect: { intel: 2 }, effectText: '<span class="positive">智力+2</span>', next: 7 }
+                ]
+            },
+            7: {
+                scene: '📱',
+                chapter: '第二章：第二次模拟',
+                text: `<p class="story-text">没有丝毫犹豫，你在心中默念："系统，加点。"</p><p class="narrator">"智力属性已强化。当前智力：8/10（聪慧过人）。"</p><p class="story-text" style="margin-top: 15px;">随着系统提示音落下，你感到原本昏沉的大脑瞬间清明，过往那些晦涩难懂的编程代码、复杂的逻辑公式，此刻在脑海中竟如拆解积木般清晰可见。</p><p class="story-text" style="margin-top: 15px;">你深吸一口气，再次点开了那个幽蓝色的"人生模拟器"图标...</p>`,
+                choices: [
+                    { label: '【开始第二次模拟】', text: '再次开启人生模拟', effect: null, next: 8 }
+                ],
+                onEnter: () => {
+                    gameState.round = 2;
+                    gameState.stats.intel = 8;
+                    updateStatsDisplay();
+                }
+            },
+            8: {
+                scene: '🌌',
+                chapter: '第二章：第二次模拟',
+                text: `<p class="story-text">熟悉的眩晕感袭来，视线重构。</p><p class="narrator" style="margin-top: 10px; background: rgba(255,255,255,0.8); padding: 10px; border-radius: 8px;"><strong>【模拟开启】</strong><br>姓名：林夏（模拟体）<br>颜值：7/10<br>智力：8/10（↑）<br>体质：5/10<br>家境：5/10（↑）</p>`,
+                choices: [
+                    { label: '【继续】', text: '继续模拟', effect: null, next: 9 }
+                ]
+            },
+            9: {
+                scene: '🏚️',
+                chapter: '第二章：隐藏的C选项',
+                text: `<p class="story-text">画面流转，你再次回到了那个漏雨的童年。因为智力属性的提升，这一次你不再是那个只会死读书的笨小孩。</p><p class="story-text" style="margin-top: 15px;">课堂上，老师还没写完板书，你就已经解出了答案；课后，你甚至能指出课本上的印刷错误。</p><p class="story-text" style="margin-top: 15px;">很快，时间线推进到了命运的转折点——那个决定你是去打工还是上学的雨夜。</p>`,
+                choices: [
+                    { label: '选项A：接受打工', text: '接受父母安排的艰苦打工', effect: { family: 2, health: -2 }, effectText: '<span class="positive">家境+2</span> <span class="negative">体质-2</span>', next: 10 },
+                    { label: '选项B：坚持读书', text: '坚持上学读书', effect: { intel: 1 }, effectText: '<span class="positive">智力+1</span>', next: 10 },
+                    { label: '选项C：自学编程', text: '偷偷自学编程，利用信息差在黑市接单', effect: { intel: 4, family: -1 }, effectText: '<span class="positive">智力+4</span> <span class="negative">家境-1</span>', next: 11 }
+                ]
+            },
+            10: {
+                scene: '🏫',
+                chapter: '第二章：隐藏的C选项',
+                text: `<p class="story-text">时间继续流逝...这一次，你平稳地度过了学生时代，考上了一所不错的大学，找到了一份稳定的工作...</p><p class="narrator">"模拟结束。你选择了一条稳妥的道路，但错过了隐藏剧情...是否开启第三次模拟？"</p>`,
+                choices: [
+                    { label: '【开启第三次模拟】', text: '再次开启模拟，探索更多可能', effect: { intel: 1 }, effectText: '<span class="positive">智力+1</span>', next: 14 }
+                ]
+            },
+            11: {
+                scene: '💻',
+                chapter: '第二章：隐藏的C选项',
+                text: `<p class="story-text">你的嘴角勾起一抹自信的笑。以现在8点的智力，哪怕选B导致家境下降，你也能靠奖学金和提前布局轻松逆转局势。</p><p class="story-text" style="margin-top: 15px;">就在你指尖即将触碰到屏幕的瞬间，异变突生——</p><p class="random-event"><span class="random-event-title">🔓 隐藏选项出现！</span>原本幽蓝色的系统面板突然闪烁，一行暗红色的字迹如鲜血般慢慢渗透出来...</p>`,
+                choices: [
+                    { label: '【黑市接单】', text: '选择隐藏路线，利用编程在黑市赚钱', effect: { family: 5, intel: 1 }, effectText: '<span class="positive">家境+5</span> <span class="positive">智力+1</span>', special: 'blackMarket', next: 12 },
+                    { label: '【保持警惕】', text: '这太危险了，还是走正道', effect: { intel: 2 }, effectText: '<span class="positive">智力+2</span>', next: 10 }
+                ]
+            },
+            12: {
+                scene: '💰',
+                chapter: '第二章：隐藏的C选项',
+                text: `<p class="story-text">你没有任何迟疑，指尖猛地转向，重重地点在了那个还在滴血般的"隐藏选项"上。</p><p class="narrator">"嗡——"脑海深处传来一阵尖锐的刺痛，仿佛有什么东西强行植入了记忆。</p><p class="story-text" style="margin-top: 15px;">画面中的模拟体林夏眼神一变，原本怯懦的目光瞬间变得锐利。她趁着父母熟睡，偷偷溜进废品收购站，用捡来的零件组装了一台破烂的二手电脑。</p><p class="random-event"><span class="random-event-title">⭐ 第一桶金！</span>12岁的你，利用编写的爬虫软件，在黑市倒卖了第一批绝版数据。</p>`,
+                choices: [
+                    { label: '【继续】', text: '继续模拟', effect: null, next: 13 }
+                ]
+            },
+            13: {
+                scene: '⚠️',
+                chapter: '第二章：隐藏的C选项',
+                text: `<p class="story-text">凭借着远超常人的智力，模拟体在代码的世界里如鱼得水。15岁时，她被地下组织"深网"注意到了...</p><p class="story-text" style="margin-top: 15px;">你选择了"销声匿迹"，并利用赚来的钱投资了未来会暴涨的科技公司股票。</p><p class="story-text" style="margin-top: 15px;">20岁的你，已是身家过亿的神秘投资人！然而，长期熬夜与高强度的脑力劳动开始透支你的身体...</p><p class="random-event" style="background: linear-gradient(135deg, #ffebee, #ffcdd2); border-left: 4px solid #f44336;"><span class="random-event-title" style="color: #d32f2f;">⚠️ 警告！警告！</span>整个视野突然被一片猩红覆盖！系统面板上的文字开始疯狂扭曲，不再是客观的描述，而是变成了混乱的乱码与令人毛骨悚然的句子...</p><p class="narrator">"你...在看...哪里？""不要...改变...它...""现实...正在...崩塌..."</p>`,
+                choices: [
+                    { label: '【强制退出】', text: '立刻结束模拟！', effect: { health: -2 }, effectText: '<span class="negative">体质-2</span>', next: 14 }
+                ]
+            },
+            14: {
+                scene: '🏠',
+                chapter: '第三章：猎杀模拟者',
+                text: `<p class="story-text">"怎么回事？系统出BUG了？"你惊慌地想要退出模拟，却发现"退出"按钮变成了灰色。</p><p class="story-text" style="margin-top: 15px;">画面中，模拟体林夏正坐在豪华的办公室里喝咖啡，突然，她手中的咖啡杯毫无征兆地炸裂，鲜血淋漓。紧接着，办公室的落地窗玻璃凭空粉碎，无数碎片像是有生命一般刺向模拟体。</p><p class="narrator">"蝴蝶效应已启动。模拟能量溢出，正在侵蚀现实锚点。"</p><p class="random-event"><span class="random-event-title">⚡ 现实联动！</span>出租屋里，你手边的水杯突然"砰"地一声炸裂，滚烫的热水溅了你一手！紧接着，窗户玻璃发出一声不堪重负的哀鸣，一道裂纹凭空出现，位置与模拟画面中一模一样！</p>`,
+                choices: [
+                    { label: '【强制结束】', text: '拼尽全力结束模拟！', effect: { health: -1 }, effectText: '<span class="negative">体质-1</span>', special: 'cracked', next: 15 }
+                ]
+            },
+            15: {
+                scene: '💰',
+                chapter: '第三章：猎杀模拟者',
+                text: `<p class="story-text">"停下！结束模拟！快结束！"你尖叫着疯狂拍打手机屏幕。</p><p class="narrator">"强制终止模拟。结算中...获得保留项：编程精通（大师级）、资产（已转化为现实货币，来源待查）。副作用：现实世界稳定性下降5%。"</p><p class="story-text" style="margin-top: 15px;">蓝光消散，你瘫软在地。房间里死一般的寂静，只有那台老旧的手机发烫得吓人。你颤抖着拿起手机，查看银行短信通知——</p><p class="narrator">"您尾号8821的账户于06月04日入账人民币5,000,000.00元，余额..."</p><p class="story-text" style="margin-top: 15px;">五百万。真的变成了现实。但你却笑不出来。你抬起头，死死盯着窗户上那道凭空出现的裂纹，又看了看自己手背上被热水烫伤的红痕——那是和模拟体一模一样的位置。</p>`,
+                choices: [
+                    { label: '【第三次模拟】', text: '开启第三次模拟，寻找修复现实的方法', effect: null, next: 16 }
+                ]
+            },
+            16: {
+                scene: '📱',
+                chapter: '第三章：猎杀模拟者',
+                text: `<p class="story-text">那个血色警告不是开玩笑的。你在模拟器里改变命运，现实世界就要付出代价来填补这个逻辑漏洞。</p><p class="story-text" style="margin-top: 15px;">"蝴蝶效应..."你喃喃自语，手指悬在"再次模拟"的按钮上方，却迟迟不敢按下。</p><p class="story-text" style="margin-top: 15px;">就在这时，手机屏幕再次自动亮起，一条新的系统消息缓缓浮现，不再是冰冷的机械音，而像是一句戏谑的低语——</p><p class="narrator">"第三次模拟已就绪。既然已经弄脏了手，不如...玩把大的？"</p>`,
+                choices: [
+                    { label: '【开启高危模拟】', text: '开启第三次模拟，寻找另一名模拟者', effect: null, next: 17 }
+                ]
+            },
+            17: {
+                scene: '🌌',
+                chapter: '第三章：猎杀模拟者',
+                text: `<p class="story-text">你看着手机屏幕上那句戏谑的"玩把大的"，指尖冰凉。窗外，那道凭空出现的玻璃裂纹像是一只窥视的眼睛，时刻提醒着你：现实的壁垒已经千疮百孔。</p><p class="story-text" style="margin-top: 15px;">"修复现实裂痕..."你咀嚼着这几个字，目光落在账户余额那一串长长的零上。逃避没有用。既然模拟器是破坏的源头，那也一定是修复的关键。</p><p class="narrator">"系统，开启第三次模拟。目标：寻找并清除导致现实不稳定的根源。"</p><p class="narrator">"指令确认。正在加载高危剧本..."</p>`,
+                choices: [
+                    { label: '【确认】', text: '加载高危剧本', effect: null, next: 18 }
+                ],
+                onEnter: () => {
+                    gameState.round = 3;
+                    updateStatsDisplay();
+                }
+            },
+            18: {
+                scene: '🌐',
+                chapter: '第三章：猎杀模拟者',
+                text: `<p class="story-text">这一次，你没有选择安稳的童年路线。利用"编程精通"的天赋，模拟体在14岁那年就黑入了全球情报网络。</p><p class="story-text" style="margin-top: 15px;">你在暗网的深处，捕捉到了一个名为"衔尾蛇"的神秘组织。这个组织不生产商品，不提供服务，他们只做一件事——收集"异常数据"。</p><p class="random-event"><span class="random-event-title">🔍 发现目标！</span>在一份被加密的绝密档案中，你看到了令你瞳孔地震的信息：目标代号S-09，状态活跃，特征为多次干涉因果律，拥有独立模拟终端，位置在江海市第一高级中学。</p>`,
+                choices: [
+                    { label: '【继续】', text: '前往江海市一中', effect: null, next: 19 }
+                ]
+            },
+            19: {
+                scene: '🏫',
+                chapter: '第三章：猎杀模拟者',
+                text: `<p class="story-text">画面流转，模拟体林夏通过伪造身份，转学进入了江海市一中。很快，你锁定了S-09的真身——</p><p class="story-text" style="margin-top: 15px;">那是学生会主席，一个名叫顾辞的男生。他完美、优雅，每次考试都是年级第一，仿佛是世界的宠儿。</p>`,
+                choices: [
+                    { label: '选项A：暗中观察', text: '悄悄观察，收集顾辞的数据', effect: { intel: 1 }, effectText: '<span class="positive">智力+1</span>', next: 20 },
+                    { label: '选项B：直接接触', text: '主动接近，试探对方底细', effect: { looks: 1 }, effectText: '<span class="positive">颜值+1</span>', next: 21 },
+                    { label: '选项C：制造意外', text: '利用系统漏洞，制造意外抹杀对方', effect: { health: -3, intel: -1 }, effectText: '<span class="negative">体质-3</span> <span class="negative">智力-1</span>', condition: () => gameState.stats.intel >= 8, next: 22 }
+                ]
+            },
+            20: {
+                scene: '🔍',
+                chapter: '第三章：猎杀模拟者',
+                text: `<p class="story-text">你小心翼翼地观察着顾辞。他似乎察觉到了什么，在一个巷子里突然转身。但你没有退缩——</p><p class="random-event"><span class="random-event-title">👁️ 洞察之眼觉醒！</span>你的观察力大幅提升，获得了"洞察之眼"技能！</p>`,
+                choices: [
+                    { label: '【继续探索】', text: '继续探索真相', effect: { intel: 2 }, effectText: '<span class="positive">智力+2</span>', next: 23 }
+                ]
+            },
+            21: {
+                scene: '🤝',
+                chapter: '第三章：猎杀模拟者',
+                text: `<p class="story-text">你主动向顾辞打招呼。出乎意料的是，他并没有敌意。相反，他似乎对你的模拟器非常感兴趣...</p><p class="narrator">"有意思...你我都是模拟者，何必自相残杀？"——顾辞</p>`,
+                choices: [
+                    { label: '【建立联系】', text: '尝试与顾辞合作', effect: { intel: 1, looks: 1 }, effectText: '<span class="positive">智力+1</span> <span class="positive">颜值+1</span>', next: 23 }
+                ]
+            },
+            22: {
+                scene: '⚔️',
+                chapter: '第三章：猎杀模拟者',
+                text: `<p class="story-text">"既然你的存在在侵蚀现实，那就别怪我。"你利用代码篡改了学校电路，制造了一场针对顾辞的"意外"火灾。</p><p class="story-text" style="margin-top: 15px;">然而，就在火势蔓延的瞬间，顾辞并没有惊慌失措。他站在烈火中，脸上露出了一抹诡异的冷笑，仿佛早就预料到了一切。</p><p class="random-event"><span class="random-event-title">⚠️ 敌对系统反应！</span>S-09已开启防御机制：时间回溯（局部）！</p>`,
+                choices: [
+                    { label: '【艰难逃脱】', text: '强行切断模拟连接', effect: { health: -3 }, effectText: '<span class="negative">体质-3</span>', next: 23 }
+                ]
+            },
+            23: {
+                scene: '💥',
+                chapter: '第三章：猎杀模拟者',
+                text: `<p class="story-text">轰——！原本燃烧的教学楼瞬间倒带，火焰缩回电线，浓烟消散无踪。顾辞毫发无伤地站在讲台上，目光穿过几十名同学，精准地锁定了躲在角落里的模拟体林夏。</p><p class="story-text" style="margin-top: 15px;">他抬起手，对着林夏做了一个口型："抓到你了。"</p><p class="story-text" style="margin-top: 15px;">下一秒，你感到一股前所未有的恐怖吸力从手机屏幕传来。这不是你在操作模拟器，而是模拟器里的人在反向入侵你的意识！</p><p class="random-event"><span class="random-event-title">⚡ 意识入侵！</span>"我是'修正者'，而你，是'病毒'。"——顾辞的声音直接在脑海响起</p>`,
+                choices: [
+                    { label: '【物理切断】', text: '用刀刺向自己的手掌，强行切断连接', effect: { health: -2 }, effectText: '<span class="negative">体质-2</span>', next: 24 }
+                ]
+            },
+            24: {
+                scene: '🏠',
+                chapter: '第三章：猎杀模拟者',
+                text: `<p class="story-text">"去你的修正者！"你在现实中猛地抓起桌上的水果刀，狠狠刺向自己的手掌！剧痛让你瞬间清醒，也切断了部分神经连接。</p><p class="narrator">"强制终止成功。本次模拟评价：S级（接触核心真相）。获得保留项：洞察之眼（可看破低级系统伪装）、格斗术（初级）。代价：现实世界中，顾辞已锁定你的物理坐标。"</p><p class="story-text" style="margin-top: 15px;">蓝光消散，你浑身被冷汗浸透，瘫软在地板上。手心的伤口血流如注，滴在地板上，发出滴答、滴答的声音。</p><p class="story-text" style="margin-top: 15px;">你赢了，你逃出来了。但还没等你喘口气，门外突然传来了有节奏的敲门声——"咚、咚、咚。"三声，不急不缓，优雅至极。</p>`,
+                choices: [
+                    { label: '【查看猫眼】', text: '透过猫眼看看门外是谁', effect: null, next: 25 }
+                ]
+            },
+            25: {
+                scene: '🚪',
+                chapter: '终章：命运抉择',
+                text: `<p class="story-text">你的血液瞬间凝固。这里是你刚搬来的廉价出租屋，连房东都不知道具体门牌号，谁会来敲门？</p><p class="story-text" style="margin-top: 15px;">你颤抖着走到门边，透过猫眼向外看去——</p><p class="story-text" style="margin-top: 15px;">走廊昏暗的灯光下，一个穿着黑色风衣的高大男生正靠在墙边。他似乎察觉到了你的视线，缓缓抬起头，露出一张俊美却毫无温度的脸。</p><p class="story-text" style="margin-top: 15px;">那是顾辞。现实中的顾辞。</p><p class="story-text" style="margin-top: 15px;">他对着猫眼，露出了和模拟中一模一样的微笑，嘴唇轻启——"开门吧，病毒小姐。我们需要谈谈关于'修复'的事。"</p>`,
+                choices: [
+                    { label: '【开门】', text: '打开门，面对顾辞', effect: { keys: 1 }, effectText: '🔑 获得关键线索', ending: 'truth' },
+                    { label: '【不开门】', text: '假装不在家，思考对策', effect: { intel: 1 }, effectText: '<span class="positive">智力+1</span>', ending: 'doubt' },
+                    { label: '【破釜沉舟】', text: '砸碎窗户，制造混乱逃跑', effect: { health: -3 }, effectText: '<span class="negative">体质-3</span>', condition: () => gameState.stats.health >= 5, ending: 'chaos' }
+                ]
+            }
+        };
+
+        // 结局数据
+        const endings = {
+            truth: {
+                title: '契约的缔结',
+                type: '隐藏结局 · 真相线',
+                story: '你深吸一口气，打开了门。<br><br>顾辞走了进来，没有多余的寒暄，直接切入了正题。<br><br>"我们都是衔尾蛇的实验品。"他的声音低沉而平静，"我是第9次实验中觉醒的修正者，而你——是第21次实验的变异体。"<br><br>他拿出了一枚和你记忆中一模一样的青铜钥匙。<br><br>"如果你想修复这个世界，和我签订契约。我们一起，打破这个循环。"<br><br>你没有丝毫犹豫，将手放在了他递过来的钥匙上。<br><br>金光闪过，你们两个人的属性面板融合在了一起。<br><br>"很好。"顾辞的眼中第一次有了温度，"现在，我们开始吧——第三次模拟的真正目标，从来不是猎杀彼此，而是——猎杀\'衔尾蛇\'本身。"<br><br>你握紧了手中的钥匙，看向窗外那道正在缓缓愈合的裂痕。你知道，这一次，你们将一起，改变所有的命运。'
+            },
+            doubt: {
+                title: '独自探索',
+                type: '隐藏结局 · 怀疑线',
+                story: '你靠在门板上，心脏狂跳不止。<br><br>门外的敲门声消失了，但你知道，这只是暂时的平静。顾辞不会轻易放弃，而"衔尾蛇"也不会。<br><br>你走到书桌前，打开了那台破旧的手机——它竟然还在。屏幕上闪烁着一行新的代码，那是你从未见过的编程语言。<br><br>凭借着"编程精通"的技能，你很快破译了这段代码。它是一段后门程序，通往模拟器源代码的入口。<br><br>你深吸一口气，准备启动它。<br><br>"既然你们都想操纵我，那我就自己找出真相。"<br><br>屏幕亮起，一道新的传送门缓缓打开。你不知道它通往哪里，但你知道，这是你唯一的机会。<br><br>你踏了进去，没有回头。'
+            },
+            chaos: {
+                title: '破碎的时空',
+                type: '隐藏结局 · 混沌线',
+                story: '你猛地转身，冲向窗户！<br><br>用尽全力将身边的椅子砸了过去！玻璃应声而碎，外面的世界，竟然已经变了模样——天空中漂浮着无数个破碎的场景碎片，就像无数个平行世界正在崩塌！<br><br>你爬了出去，跳向其中一个看起来还算稳定的碎片。<br><br>当你站稳脚跟，你发现自己竟然站在了——模拟器里！而且这一次，你不是以玩家的身份，而是以"系统"的身份！<br><br>无数的林夏在你的周围行走，她们是无数次模拟中的你自己。<br><br>而在遥远的天际，一条巨大的衔尾蛇正在吞吃着那些模拟出来的世界。<br><br>"终于找到你了。"你握紧了拳头，"这一次，换我来改写规则。"<br><br>你的身体开始发光，那是三次模拟积累下来的所有力量。你知道，这将是一场豪赌——但你的人生，从来就是一场赌局。'
+            },
+            normal: {
+                title: '循环继续',
+                type: '普通结局',
+                story: '模拟结束了。<br><br>你回到了那间廉价的出租屋，手机躺在你的手边，看起来就像一台普通的旧手机。你不知道顾辞去了哪里，也不知道"衔尾蛇"是否还在窥伺。<br><br>窗外的阳光透过窗帘的缝隙照进来，温暖而真实。<br><br>你看着银行账户里那五百万余额，又看了看镜子里那双变得更加锐利的眼睛。也许是时候开始新的生活了——远离这些疯狂的事情，过一个普通人的人生。<br><br>但就在你准备将手机扔进垃圾桶的时候，屏幕又亮了起来。<br><br>"检测到玩家保留属性未使用。是否开启第四次模拟？"<br><br>你犹豫了...然后，缓缓伸出了手。<br><br>有些事情，一旦开始，就再也停不下来了。'
+            }
+        };
+
+        // 更新属性显示
+        function updateStatsDisplay() {
+            document.getElementById('looksVal').textContent = gameState.stats.looks;
+            document.getElementById('intelVal').textContent = gameState.stats.intel;
+            document.getElementById('healthVal').textContent = gameState.stats.health;
+            document.getElementById('familyVal').textContent = gameState.stats.family;
+            
+            document.getElementById('looksBar').style.width = (gameState.stats.looks * 10) + '%';
+            document.getElementById('intelBar').style.width = (gameState.stats.intel * 10) + '%';
+            document.getElementById('healthBar').style.width = (gameState.stats.health * 10) + '%';
+            document.getElementById('familyBar').style.width = (gameState.stats.family * 10) + '%';
+            
+            const progress = (gameState.stage / 25) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
+
+        // 显示属性变化
+        function showStatChange(changes) {
+            if (!changes) return;
+            
+            const statChange = document.getElementById('statChange');
+            let text = '';
+            let isPositive = true;
+            
+            for (let stat in changes) {
+                const value = changes[stat];
+                const names = { looks: '颜值', intel: '智力', health: '体质', family: '家境' };
+                const icons = { looks: '💄', intel: '🧠', health: '💪', family: '🏠' };
+                const sign = value >= 0 ? '+' : '';
+                text += `${icons[stat]} ${names[stat]}${sign}${value}  `;
+                if (value < 0) isPositive = false;
+            }
+            
+            statChange.textContent = text;
+            statChange.className = 'stat-change ' + (isPositive ? 'positive' : 'negative');
+            statChange.style.display = 'block';
+            
+            setTimeout(() => {
+                statChange.style.display = 'none';
+            }, 1500);
+        }
+
+        // 显示剧情
+        function showStory(stageId) {
+            const data = storyData[stageId];
+            if (!data) {
+                showEnding();
+                return;
+            }
+            
+            gameState.stage = stageId;
+            
+            document.getElementById('chapterTitle').textContent = data.chapter;
+            document.getElementById('roundBadge').textContent = '第' + gameState.round + '次模拟';
+            document.getElementById('sceneImage').textContent = data.scene;
+            
+            if (data.onEnter) {
+                data.onEnter();
+            }
+            
+            let text = data.text;
+            document.getElementById('storyContent').innerHTML = '<div class="fade-in">' + text + '</div>';
+            
+            const choicesContainer = document.getElementById('choicesContainer');
+            choicesContainer.innerHTML = '';
+            
+            data.choices.forEach((choice, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                
+                const isLocked = choice.condition && !choice.condition();
+                
+                if (isLocked) {
+                    btn.classList.add('locked');
+                }
+                
+                btn.innerHTML = `
+                    <div class="choice-label">${choice.label}</div>
+                    <div>${choice.text}</div>
+                    ${choice.effectText ? '<div class="choice-effect">' + choice.effectText + '</div>' : ''}
+                `;
+                
+                if (!isLocked) {
+                    btn.onclick = () => makeChoice(choice);
+                }
+                
+                choicesContainer.appendChild(btn);
+            });
+            
+            updateStatsDisplay();
+        }
+
+        // 选择
+        function makeChoice(choice) {
+            if (choice.effect) {
+                for (let stat in choice.effect) {
+                    if (stat === 'keys') {
+                        gameState.keys += choice.effect[stat];
+                    } else {
+                        gameState.stats[stat] = Math.max(1, Math.min(10, gameState.stats[stat] + choice.effect[stat]));
+                    }
+                }
+                showStatChange(choice.effect);
+            }
+            
+            if (choice.special === 'blackMarket') {
+                showEasterEgg('⚠️ 蝴蝶效应已启动！现实正在崩塌！');
+            }
+            if (choice.special === 'cracked') {
+                showEasterEgg('💥 现实裂痕加深！顾辞已经锁定你了！');
+            }
+            
+            setTimeout(() => {
+                if (choice.ending) {
+                    gameState.endingType = choice.ending;
+                    showEnding();
+                } else {
+                    showStory(choice.next);
+                }
+            }, choice.effect ? 1200 : 100);
+        }
+
+        // 显示结局
+        function showEnding() {
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('endingScreen').style.display = 'block';
+            
+            const endingKey = gameState.endingType || 'normal';
+            const ending = endings[endingKey] || endings.normal;
+            
+            document.getElementById('endingTitle').textContent = ending.title;
+            document.getElementById('endingType').textContent = ending.type;
+            document.getElementById('endingStory').innerHTML = '<p>' + ending.story + '</p>';
+            
+            document.getElementById('finalLooks').textContent = gameState.stats.looks;
+            document.getElementById('finalIntel').textContent = gameState.stats.intel;
+            document.getElementById('finalHealth').textContent = gameState.stats.health;
+            document.getElementById('finalFamily').textContent = gameState.stats.family;
+        }
+
+        // 显示彩蛋
+        function showEasterEgg(message) {
+            const egg = document.getElementById('easterEgg');
+            egg.textContent = message;
+            egg.style.display = 'block';
+            setTimeout(() => {
+                egg.style.display = 'none';
+            }, 4000);
+        }
+
+        // 分享给好友
+        function shareToFriends() {
+            const ending = endings[gameState.endingType] || endings.normal;
+            const shareText = `🎮 【人生模拟器：命运抉择】
+
+📊 我的结局：${ending.title}
+${ending.type}
+
+💄 颜值：${gameState.stats.looks} | 🧠 智力：${gameState.stats.intel} | 💪 体质：${gameState.stats.health} | 🏠 家境：${gameState.stats.family}
+
+🔑 青铜钥匙碎片：${gameState.keys}
+
+你也来试试你的命运吧！`;
+
+            if (navigator.share) {
+                navigator.share({
+                    title: '人生模拟器：命运抉择',
+                    text: shareText
+                }).catch(() => {
+                    copyToClipboard(shareText);
+                });
+            } else {
+                copyToClipboard(shareText);
+            }
+        }
+
+        // 复制到剪贴板
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                const result = document.getElementById('shareResult');
+                result.style.display = 'block';
+                result.textContent = '✅ 已复制！粘贴发送给好友吧~';
+                setTimeout(() => {
+                    result.style.display = 'none';
+                }, 3000);
+            }).catch(() => {
+                alert('分享内容：\n\n' + text);
+            });
+        }
+
+        // 重新开始
+        function restartGame() {
+            gameState.stage = 0;
+            gameState.endingType = null;
+            gameState.round = 1;
+            gameState.stats = { looks: 5, intel: 5, health: 5, family: 5 };
+            gameState.keys = 0;
+            document.getElementById('endingScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'none';
+            document.getElementById('titleScreen').style.display = 'block';
+        }
+
+        // 开始游戏
+        function startGame() {
+            document.getElementById('titleScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+            showStory(0);
+        }
+
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            const container = document.querySelector('.game-container');
+            container.style.opacity = '0';
+            container.style.transform = 'translateY(20px)';
+            
+            setTimeout(() => {
+                container.style.transition = 'all 0.5s ease';
+                container.style.opacity = '1';
+                container.style.transform = 'translateY(0)';
+            }, 100);
+        });
+    </script>
+</body>
+</html>
